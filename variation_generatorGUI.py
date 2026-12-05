@@ -30,14 +30,13 @@ class Var_GenGUI(QtWidgets.QDialog):
 
     def _form_UI(self):
         self.form_lay = QtWidgets.QFormLayout()
-        self.center_pivot_btn = QtWidgets.QPushButton("Center Pivot")
+        self.center_pivot_btn = QtWidgets.QPushButton("Center Object")
         self.center_pivot_btn.setFixedSize(100,20)
         self.form_lay.addRow(self.center_pivot_btn)
         self.main_lay.addLayout(self.form_lay)
 
-    def import_file(self):s
-        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(
-            self,"Select a File","", "OBJ Files (*.obj)")
+    def import_file(self):
+        file_path, _ = QtWidgets.QFileDialog.getOpenFileName(self,"Select a File","", "OBJ Files (*.obj)")
 
         if file_path:
             cmds.file(file_path, i=True, type="OBJ", ignoreVersion=True)
@@ -53,6 +52,7 @@ class Var_GenGUI(QtWidgets.QDialog):
                     center_width = (position[0] + position[3])/2.0
                     center_depth = (position[2] + position[5])/2.0
                     cmds.xform(obj, pivots=(center_width, height_min, center_depth), worldSpace=True)
+                    cmds.move(0, 0, 0, obj, rpr=True)
 
     def create_connections(self):
         self.import_btn.clicked.connect(self.import_file)
