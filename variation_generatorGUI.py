@@ -30,10 +30,14 @@ class Var_GenGUI(QtWidgets.QDialog):
 
     def _form_UI(self):
         self.form_lay = QtWidgets.QFormLayout()
-        self.center_pivot_btn = QtWidgets.QPushButton("Center Object")
+        self.center_pivot_btn = QtWidgets.QPushButton("Align Object")
         self.center_pivot_btn.setFixedSize(100,20)
         self.form_lay.addRow(self.center_pivot_btn)
         self.main_lay.addLayout(self.form_lay)
+        self.order_tabbar = QtWidgets.QTabBar()
+        self.order_tabbar.setMovable(True)
+        self.form_lay.addRow(self.order_tabbar)
+
 
     def import_file(self):
         file_path, _ = QtWidgets.QFileDialog.getOpenFileName(self,"Select a File","", "OBJ Files (*.obj)")
@@ -50,8 +54,8 @@ class Var_GenGUI(QtWidgets.QDialog):
                     position = cmds.exactWorldBoundingBox(obj)
                     height_min = position[1]
                     center_width = (position[0] + position[3])/2.0
-                    center_depth = (position[2] + position[5])/2.0
-                    cmds.xform(obj, pivots=(center_width, height_min, center_depth), worldSpace=True)
+                    depth_max= position[5]
+                    cmds.xform(obj, pivots=(center_width, height_min, depth_max), worldSpace=True)
                     cmds.move(0, 0, 0, obj, rpr=True)
 
     def create_connections(self):
