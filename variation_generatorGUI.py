@@ -27,11 +27,28 @@ class Var_GenGUI(QtWidgets.QDialog):
         self.import_btn = QtWidgets.QPushButton("Import Model")
         self.import_btn.setFixedSize(100,20)
         self.main_lay.addWidget(self.import_btn)
-        self.lamppost_btn = QtWidgets.QPushButton("Add Lampposts")
-        self.main_lay.addWidget(self.lamppost_btn)
+        self.lamppost_layout()
         self._position_buttons()
         self.main_lay.addStretch()
         self.setLayout(self.main_lay)
+
+    def lamppost_layout(self):
+        self.form_lay = QtWidgets.QFormLayout()
+        self.lamppost_btn = QtWidgets.QPushButton("Add Lampposts")
+        self.form_lay.addRow(self.lamppost_btn)
+        self.lamppost_slider = QtWidgets.QSlider(Qt.Orientation.Horizontal)
+        self.lamppost_slider.setRange(-5,5)
+        self.form_lay.addRow("Starting Point",self.lamppost_slider)
+        self.Xslider_label = QtWidgets.QLabel("0", self)
+        self.form_lay.addRow("Value:",self.Xslider_label)
+        self.lamppost_count_spinbx =QtWidgets.QSpinBox()
+        self.lamppost_count_spinbx.setMinimum(1)
+        self.form_lay.addRow("# of Lampposts", self.lamppost_count_spinbx)
+        self.lamppost_spacing_dspinbx = QtWidgets.QDoubleSpinBox()
+        self.lamppost_spacing_dspinbx.setSingleStep(.25)
+        self.lamppost_spacing_dspinbx.setMinimum(.25)
+        self.form_lay.addRow("Lamppost Spacing", self.lamppost_spacing_dspinbx)
+        self.main_lay.addLayout(self.form_lay)
 
     def _position_buttons(self):
         self.form_lay = QtWidgets.QFormLayout()
@@ -145,6 +162,9 @@ class Var_GenGUI(QtWidgets.QDialog):
     def create_connections(self):
         self.import_btn.clicked.connect(self.import_file)
         self.lamppost_btn.clicked.connect(self.create)
+        self.lamppost_slider.valueChanged.connect(self.live_lamppost_update)
+        self.lamppost_count_spinbx.valueChanged.connect(self.live_lamppost_update)
+        self.lamppost_spacing_dspinbx.valueChanged.connect(self.live_lamppost_update)
         for i, btn in enumerate(self.position_btns):
             btn.clicked.connect(partial(self.set_positions, i))
 
@@ -152,5 +172,27 @@ class Var_GenGUI(QtWidgets.QDialog):
             spinbox.valueChanged.connect(self.arrangement)
 
     @QtCore.Slot()
+    def live_lamppost_update(self):
+        xvalue = self.lamppost_slider.value()
+        amount_value = self.lamppost_count_spinbx.value() 
+        spacing_value = self.lamppost_spacing_dspinbx.value()       
+        self.Xslider_label.setText(f"{xvalue}")
+        self.variationGenerator.lamppost_translateX = xvalue      
+        grp = getattr(self.variationGenerator, "lamppost_grp", None)        
+        if grp and cmds.objExists(grp):
+            amt_changed = self.variationGenerator.lamppost_amt != amount_value
+            spacing_changed = self.variationGenerator.lamppost_spacing != spacing_value
+
+            if amt_changed or spacing_changed:
+                self.variationGenerator.lamppost_amt = amount_value
+                self.variationGenerator.lamppost_spacing = spacing_value
+                self.variationGenerator.create_lampposts()
+                grp = self.variationGenerator.lamppost_grp
+
+            cmds.setAttr(f"{grp}.translateX", xvalue)
+
+    @QtCore.Slot()
     def create(self):
+        self.variationGenerator.lamppost_amt = self.lamppost_count_spinbx.value()
         self.variationGenerator.create_lampposts()
+        self.live_lamppost_update()
