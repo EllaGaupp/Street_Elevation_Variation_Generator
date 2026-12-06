@@ -22,14 +22,20 @@ class Var_GenGUI(QtWidgets.QDialog):
         self.create_connections()
 
     def create_layout(self):
-        self.main_lay = QtWidgets.QVBoxLayout()
+        self.main_lay = QtWidgets.QHBoxLayout()
         self.resize(300, 300)
         self.import_btn = QtWidgets.QPushButton("Import Model")
         self.import_btn.setFixedSize(100,20)
         self.main_lay.addWidget(self.import_btn)
-        self.lamppost_layout()
+        self.main_lay.addStretch
+        self.left_column = QtWidgets.QVBoxLayout()
         self._position_buttons()
-        self.main_lay.addStretch()
+        self.left_column.addStretch()
+        self.right_column = QtWidgets.QVBoxLayout()
+        self.lamppost_layout()
+        self.right_column.addStretch()
+        self.main_lay.addLayout(self.left_column)
+        self.main_lay.addLayout(self.right_column)
         self.setLayout(self.main_lay)
 
     def lamppost_layout(self):
