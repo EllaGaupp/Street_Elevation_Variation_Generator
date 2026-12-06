@@ -27,8 +27,9 @@ class Var_GenGUI(QtWidgets.QDialog):
         self.import_btn = QtWidgets.QPushButton("Import Model")
         self.import_btn.setFixedSize(100,20)
         self.main_lay.addWidget(self.import_btn)
+        self.lamppost_btn = QtWidgets.QPushButton("Add Lampposts")
+        self.main_lay.addWidget(self.lamppost_btn)
         self._position_buttons()
-        #self._create_spacing_dspinbxs()
         self.main_lay.addStretch()
         self.setLayout(self.main_lay)
 
@@ -143,8 +144,13 @@ class Var_GenGUI(QtWidgets.QDialog):
 
     def create_connections(self):
         self.import_btn.clicked.connect(self.import_file)
+        self.lamppost_btn.clicked.connect(self.create)
         for i, btn in enumerate(self.position_btns):
             btn.clicked.connect(partial(self.set_positions, i))
 
         for spinbox in self.spacing_dspinbxs:
             spinbox.valueChanged.connect(self.arrangement)
+
+    @QtCore.Slot()
+    def create(self):
+        self.variationGenerator.create_lampposts()
