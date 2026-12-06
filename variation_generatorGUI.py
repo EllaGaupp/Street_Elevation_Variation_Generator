@@ -28,33 +28,30 @@ class Var_GenGUI(QtWidgets.QDialog):
         self.import_btn.setFixedSize(100,20)
         self.main_lay.addWidget(self.import_btn)
         self._position_buttons()
-        self._create_spacing_dspinbxs()
+        #self._create_spacing_dspinbxs()
         self.main_lay.addStretch()
         self.setLayout(self.main_lay)
 
     def _position_buttons(self):
         self.form_lay = QtWidgets.QFormLayout()
         self.position_btns = []
+        self.spacing_dspinbxs = []
+
         for i in range(len(self.positions)):
             btn = QtWidgets.QPushButton(f"Position {i+1}")
             btn.setFixedSize(100,20)
             self.position_btns.append(btn)
             self.form_lay.addRow(btn)
+
+            if i < len(self.positions) -1:
+                spacing_dspinbx = QtWidgets.QDoubleSpinBox()
+                spacing_dspinbx.setRange(0,15)
+                spacing_dspinbx.setSingleStep(.25)
+                spacing_dspinbx.setValue(0)
+                self.spacing_dspinbxs.append(spacing_dspinbx)
+                self.form_lay.addRow(f"Spacing {i + 1}-{i + 2}:", spacing_dspinbx)
+        
         self.main_lay.addLayout(self.form_lay)
-
-    def _create_spacing_dspinbxs(self):
-        self.spacing_lay = QtWidgets.QFormLayout()
-        self.spacing_dspinbxs = []
-
-        for i in range(len(self.positions)-1):
-            spacing_dspinbx = QtWidgets.QDoubleSpinBox()
-            spacing_dspinbx.setRange(0,15)
-            spacing_dspinbx.setSingleStep(.25)
-            spacing_dspinbx.setValue(0)
-            self.spacing_dspinbxs.append(spacing_dspinbx)
-            self.spacing_lay.addRow(f"Gap {i + 1}-{i + 2}:", spacing_dspinbx)
-
-        self.main_lay.addLayout(self.spacing_lay)
 
     def import_file(self):
         file_path, _ = QtWidgets.QFileDialog.getOpenFileName(self,"Select a File","", "OBJ Files (*.obj)")
