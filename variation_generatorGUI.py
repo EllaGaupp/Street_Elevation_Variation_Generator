@@ -1,3 +1,4 @@
+from functools import partial
 from PySide6 import QtWidgets, QtCore
 from PySide6.QtCore import Qt
 import maya.cmds as cmds
@@ -16,7 +17,7 @@ class Var_GenGUI(QtWidgets.QDialog):
         super().__init__(parent=get_main_maya_win())
         self.variationGenerator = VariationGen()
         self.setWindowTitle("Street Elevation Variations")
-        self.positions = [None,None,None]
+        self.positions = [None,None,None,None,None,None]
         self.create_layout()
         self.create_connections()
 
@@ -36,6 +37,7 @@ class Var_GenGUI(QtWidgets.QDialog):
         for i in range(len(self.positions)):
             btn = QtWidgets.QPushButton(f"Position {i+1}")
             btn.setFixedSize(100,20)
+            self.position_btns.append(btn)
             self.form_lay.addRow(btn)
         self.main_lay.addLayout(self.form_lay)
 
@@ -55,6 +57,12 @@ class Var_GenGUI(QtWidgets.QDialog):
         depth_max= position[5]
         cmds.xform(obj, pivots=(center_width, height_min, depth_max), worldSpace=True)
 
+    def get_width(self, obj):
+            building_shape = cmds.listRelatives(obj, shapes=True, fullPath=True) or [obj]
+            position = cmds.exactWorldBoundingBox(building_shape)
+            width = position[3] - position[0]
+            return width
+
     def parent_positions(self,parent,child):
         parent_all = cmds.ls(parent, long=True)[0]
         current_parent = cmds.listRelatives(child, parent=True, fullPath=True) or []
@@ -71,6 +79,56 @@ class Var_GenGUI(QtWidgets.QDialog):
             else:
                 self.positions[i] = None
 
+    def arrangement(self):
+        active_buildings = []
+        for i, obj in enumerate(self.positions):
+            if obj and cmds.objExists(obj):
+                active_buildings.append(i)
+            else:
+                self.positions[i] = None
+        if not active_buildings:
+            return
+        building1 = active_buildings[0]
+        slot1 = self.positions[building1]
+        if cmds.listRelatives(slot1, parent=True):
+            slot1 = cmds.parent(slot1, world=True)[0]
+        slot1 = cmds.ls(slot1, long=True)[0]
+        self.positions[building1] = slot1
+        cmds.move(0,0,0, slot1, rpr=True)
+        building1_world = cmds.xform(slot1, query=True, rotatePivot=True, worldSpace=True)
+        current_xvalue = building1_world[0]
+        for i in range(1, len(active_buildings)):
+            prev_building = active_buildings[i-1]
+            current_buidling = active_buildings[i]
+            prev_obj = self.positions[prev_building]
+            current_obj = self.parent_positions(slot1, self.positions[current_buidling])
+            self.positions[current_buidling] = current_obj
+            prev_width = self.get_width(prev_obj)
+            current_width = self.get_width(current_obj)
+            current_xvalue += (prev_width/2.0) + (current_width/2.0)
+
+            cmds.move(current_xvalue, building1_world[1], building1_world[2], current_obj, rpr=True)
+
+    def set_positions(self, slot_index):
+        targets = cmds.ls(selection=True, type="transform", long=True)
+        if not targets:
+            return
+
+        selected_building = targets[0]
+        self.unparent_positions()
+        if not cmds.objExists(selected_building):
+            selected_building = selected_building.split("|")[-1]
+        if cmds.listRelatives(selected_building, parent=True):
+            selected_building = cmds.parent(selected_building, world=True)[0]
+        selected_building = cmds.ls(selected_building, long=True)[0]
+        for i, existing in enumerate(self.positions):
+            if existing == selected_building and i !=slot_index:
+                self.positions[i] = None
+        self.set_pivot(selected_building)
+        self.positions[slot_index] = selected_building
+        self.arrangement()
+
     def create_connections(self):
         self.import_btn.clicked.connect(self.import_file)
-    
+        for i, btn in enumerate(self.position_btns):
+            btn.clicked.connect(partial(self.set_positions, i))
