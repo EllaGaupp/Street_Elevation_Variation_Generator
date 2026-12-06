@@ -28,6 +28,7 @@ class Var_GenGUI(QtWidgets.QDialog):
         self.import_btn.setFixedSize(100,20)
         self.main_lay.addWidget(self.import_btn)
         self._position_buttons()
+        self._create_spacing_dspinbxs()
         self.main_lay.addStretch()
         self.setLayout(self.main_lay)
 
@@ -40,6 +41,20 @@ class Var_GenGUI(QtWidgets.QDialog):
             self.position_btns.append(btn)
             self.form_lay.addRow(btn)
         self.main_lay.addLayout(self.form_lay)
+
+    def _create_spacing_dspinbxs(self):
+        self.spacing_lay = QtWidgets.QFormLayout()
+        self.spacing_dspinbxs = []
+
+        for i in range(len(self.positions)-1):
+            spacing_dspinbx = QtWidgets.QDoubleSpinBox()
+            spacing_dspinbx.setRange(0,15)
+            spacing_dspinbx.setSingleStep(.25)
+            spacing_dspinbx.setValue(0)
+            self.spacing_dspinbxs.append(spacing_dspinbx)
+            self.spacing_lay.addRow(f"Gap {i + 1}-{i + 2}:", spacing_dspinbx)
+
+        self.main_lay.addLayout(self.spacing_lay)
 
     def import_file(self):
         file_path, _ = QtWidgets.QFileDialog.getOpenFileName(self,"Select a File","", "OBJ Files (*.obj)")
@@ -105,7 +120,8 @@ class Var_GenGUI(QtWidgets.QDialog):
             self.positions[current_buidling] = current_obj
             prev_width = self.get_width(prev_obj)
             current_width = self.get_width(current_obj)
-            current_xvalue += (prev_width/2.0) + (current_width/2.0)
+            space = self.spacing_dspinbxs[prev_building].value()
+            current_xvalue += (prev_width/2.0) + space + (current_width/2.0)
 
             cmds.move(current_xvalue, building1_world[1], building1_world[2], current_obj, rpr=True)
 
@@ -132,3 +148,6 @@ class Var_GenGUI(QtWidgets.QDialog):
         self.import_btn.clicked.connect(self.import_file)
         for i, btn in enumerate(self.position_btns):
             btn.clicked.connect(partial(self.set_positions, i))
+
+        for spinbox in self.spacing_dspinbxs:
+            spinbox.valueChanged.connect(self.arrangement)
