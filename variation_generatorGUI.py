@@ -13,14 +13,12 @@ def get_main_maya_win():
 class Var_GenGUI(QtWidgets.QDialog):
      
     def __init__(self):
-            super().__init__(parent=get_main_maya_win())
-            self.variationGenerator = VariationGen()
-            self.setWindowTitle("Street Elevation Variations")
-            self.position1_obj = None
-            self.position2_obj = None
-            self.position3_obj = None
-            self.create_layout()
-            self.create_connections()
+        super().__init__(parent=get_main_maya_win())
+        self.variationGenerator = VariationGen()
+        self.setWindowTitle("Street Elevation Variations")
+        self.positions = [None,None,None]
+        self.create_layout()
+        self.create_connections()
 
     def create_layout(self):
         self.main_lay = QtWidgets.QVBoxLayout()
@@ -34,15 +32,11 @@ class Var_GenGUI(QtWidgets.QDialog):
 
     def _position_buttons(self):
         self.form_lay = QtWidgets.QFormLayout()
-        self.position1_btn = QtWidgets.QPushButton("Position 1")
-        self.position1_btn.setFixedSize(100,20)
-        self.form_lay.addRow(self.position1_btn)
-        self.position2_btn = QtWidgets.QPushButton("Position 2")
-        self.position2_btn.setFixedSize(100,20)
-        self.form_lay.addRow(self.position2_btn)
-        self.position3_btn = QtWidgets.QPushButton("Position 3")
-        self.position3_btn.setFixedSize(100,20)
-        self.form_lay.addRow(self.position3_btn)
+        self.position_btns = []
+        for i in range(len(self.positions)):
+            btn = QtWidgets.QPushButton(f"Position {i+1}")
+            btn.setFixedSize(100,20)
+            self.form_lay.addRow(btn)
         self.main_lay.addLayout(self.form_lay)
 
     def import_file(self):
@@ -54,5 +48,13 @@ class Var_GenGUI(QtWidgets.QDialog):
             if transforms:
                 cmds.select(transforms[0], replace=True)
 
+    def set_pivot(self, obj):
+        position = cmds.exactWorldBoundingBox(obj)
+        height_min = position[1]
+        center_width = (position[0] + position[3])/2.0
+        depth_max= position[5]
+        cmds.xform(obj, pivots=(center_width, height_min, depth_max), worldSpace=True)
+
     def create_connections(self):
         self.import_btn.clicked.connect(self.import_file)
+    
