@@ -55,6 +55,22 @@ class Var_GenGUI(QtWidgets.QDialog):
         depth_max= position[5]
         cmds.xform(obj, pivots=(center_width, height_min, depth_max), worldSpace=True)
 
+    def parent_positions(self,parent,child):
+        parent_all = cmds.ls(parent, long=True)[0]
+        current_parent = cmds.listRelatives(child, parent=True, fullPath=True) or []
+        if parent_all not in current_parent:
+            child = cmds.parent(child, parent_all)[0]
+        return cmds.ls(child, long=True)[0]
+
+    def unparent_positions(self):
+        for i, obj in enumerate(self.positions):
+            if obj and cmds.objExists(obj):
+                if cmds.listRelatives(obj, parent=True):
+                    obj = cmds.parent(obj, world=True)[0]
+                self.positions[i] = cmds.ls(obj, long=True)[0]
+            else:
+                self.positions[i] = None
+
     def create_connections(self):
         self.import_btn.clicked.connect(self.import_file)
     
