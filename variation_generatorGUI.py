@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from PySide6 import QtWidgets, QtCore
 from PySide6.QtCore import Qt
 import maya.cmds as cmds
@@ -81,10 +82,12 @@ class Var_GenGUI(QtWidgets.QDialog):
         file_path, _ = QtWidgets.QFileDialog.getOpenFileName(self,"Select a File","", "OBJ Files (*.obj)")
     
         if file_path:
-            new_nodes = cmds.file(file_path, i=True, type="OBJ", returnNewNodes=True)
+            obj_name = Path(file_path).stem
+            new_nodes = cmds.file(file_path, i=True, type="OBJ", namespace=":", mergeNamespacesOnClash=True, returnNewNodes=True)
             transforms = cmds.ls(new_nodes, type = "transform")
             if transforms:
-                cmds.select(transforms[0], replace=True)
+                name = cmds.rename(transforms[0], obj_name)
+                cmds.select(name, replace=True)
 
     def set_pivot(self, obj):
         position = cmds.exactWorldBoundingBox(obj)
